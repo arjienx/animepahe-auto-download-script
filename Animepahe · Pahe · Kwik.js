@@ -175,7 +175,7 @@
             }else{
                 clear_selection();
                 let a = document.getElementById('pickDownload');
-                let select = a.getElementsByTagName('a')[info[0]-1];
+                let select = a.getElementsByTagName('a')[data[index-1].index - 1];
                 select.style.backgroundColor = '#505050';
                 select.style.color = 'white';
                 console.log(info);
@@ -214,7 +214,7 @@
             }
         }
         toggle(media);
-        media.addListener(toggle);
+        media.addEventListener('change', toggle);
 
         let initialSettings = load_settings();
         if (initialSettings['Expand·Menu']) {
@@ -229,7 +229,7 @@
                     open_menu();
                 }
                 toggle(media);
-                media.addListener(toggle);
+                media.addEventListener('change', toggle);
             }
         });
 
@@ -487,7 +487,7 @@
         if (link) {
             window.location = link[0];
         } else {
-            setInterval(() => window.location.reload(), 3000);
+            setTimeout(() => window.location.reload(), 3000);
         }
     }
 
@@ -511,45 +511,57 @@
     }
 
     var isProcessing = false;
-    var retryCount = 0;
     const maxRetries = 3;
     async function pahe_win_x(link) {
         if (isProcessing) return;
         isProcessing = true;
-        try {
-            let url = await process_link(link);
-            if (url) {
-                let settings = load_settings();
-                let enable_script = settings['Enable·Script'] ? true : false;
-
-                if (enable_script) {
-                    console.log(url);
-                    window.location = url;
+        let retryCount = 0;
+        async function attempt() {
+            try {
+                let url = await process_link(link);
+                if (url) {
+                    let settings = load_settings();
+                    let enable_script = settings['Enable·Script'] ? true : false;
+                    if (enable_script) {
+                        console.log(url);
+                        window.location = url;
+                    } else {
+                        console.log('enable·script: false');
+                    }
                 } else {
-                    console.log('enable·script: false');
+                    if (retryCount < maxRetries) {
+                        retryCount++;
+                        setTimeout(attempt, 1000);
+                    } else {
+                        console.log('Maximum retries reached: Loading Url');
+                        window.location = link;
+                    }
                 }
-            } else {
-                if (retryCount < maxRetries) {
-                    retryCount++;
-                    setTimeout(() => pahe_win_x(link), 1000);
-                } else {
-                    console.log('Maximum retries reached: Loading Url');
-                    window.location = link;
-                }
+            } catch (error) {
+                setTimeout(() => window.location.reload(), 3000);
+            } finally {
+                isProcessing = false;
             }
-        } catch (error) {
-            setInterval(() => window.location.reload(), 3000)
-        } finally {
-            isProcessing = false;
         }
+        attempt();
     }
 
     function kwik() {
         const form = document.querySelector('form');
         if (form) {
             form.submit();
-        } else {
-            setInterval(() => window.location.reload(), 3000);
+            return;
         }
+        if (document.title.includes('Just a moment')) {
+            let poll = setInterval(() => {
+                let f = document.querySelector('form');
+                if (f) {
+                    clearInterval(poll);
+                    f.submit();
+                }
+            }, 1000);
+            return;
+        }
+        setInterval(() => window.location.reload(), 3000);
     }
 })();
