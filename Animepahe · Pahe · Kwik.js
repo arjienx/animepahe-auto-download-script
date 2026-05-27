@@ -492,9 +492,12 @@
     }
 
     async function process_link(link) {
+        const controller = new AbortController();
+        const timer = setTimeout(() => controller.abort(), 8000);
         try {
             console.log('fetching link: kwik');
-            let response = await fetch(link + '/i');
+            let response = await fetch(link + '/i', { signal: controller.signal });
+            clearTimeout(timer);
             if (response.redirected) {
                 let url = response.url;
                 if (url.includes('https://kwik.')) {
@@ -506,6 +509,7 @@
                 }
             }
         } catch (error) {
+            clearTimeout(timer);
             console.error('Error fetching link: kwik', error);
         }
     }
@@ -580,7 +584,7 @@
                 form.submit();
                 return;
             }
-            waited += 500;
+            waited += 200;
             if (isCF()) {
                 if (waited >= 5000) show_cf_notice();
                 return;
@@ -589,6 +593,6 @@
                 clearInterval(poll);
                 setTimeout(() => window.location.reload(), 3000);
             }
-        }, 500);
+        }, 200);
     }
 })();
