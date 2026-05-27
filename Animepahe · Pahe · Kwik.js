@@ -548,7 +548,30 @@
 
     function kwik() {
         let waited = 0;
+        let notified = false;
         const isCF = () => document.title.includes('Just a moment');
+
+        function show_cf_notice() {
+            if (notified) return;
+            notified = true;
+            const isBrave = navigator.brave !== undefined;
+            const div = document.createElement('div');
+            div.style.cssText = [
+                'position:fixed', 'top:20px', 'right:20px', 'z-index:99999',
+                'background:#1a1a1a', 'color:#fff', 'padding:14px 18px',
+                'border-radius:8px', 'border:1px solid #555',
+                'font-family:system-ui', 'font-size:13px',
+                'max-width:320px', 'line-height:1.6', 'box-shadow:0 4px 12px rgba(0,0,0,.5)'
+            ].join(';');
+            div.innerHTML = isBrave
+                ? '<b style="color:#f90">Brave Shields blocking Cloudflare</b><br>'
+                  + 'Disable Shields for <b>kwik.cx</b> to auto-solve the challenge.<br>'
+                  + '<small style="color:#aaa">Brave shield icon → Shields: OFF for this site</small>'
+                : '<b>Cloudflare challenge</b><br>Waiting for verification...<br>'
+                  + '<small style="color:#aaa">If stuck, refresh the page</small>';
+            document.body.appendChild(div);
+            setTimeout(() => { if (div.parentNode) div.remove(); }, 15000);
+        }
 
         const poll = setInterval(() => {
             const form = document.querySelector('form');
@@ -558,9 +581,10 @@
                 return;
             }
             waited += 500;
-            // CF in progress — it will redirect on its own, keep waiting
-            if (isCF()) return;
-            // Real kwik page but no form after 15s — reload
+            if (isCF()) {
+                if (waited >= 5000) show_cf_notice();
+                return;
+            }
             if (waited >= 15000) {
                 clearInterval(poll);
                 setTimeout(() => window.location.reload(), 3000);
