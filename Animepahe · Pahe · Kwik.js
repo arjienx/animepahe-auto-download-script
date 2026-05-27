@@ -547,21 +547,24 @@
     }
 
     function kwik() {
-        const form = document.querySelector('form');
-        if (form) {
-            form.submit();
-            return;
-        }
-        if (document.title.includes('Just a moment')) {
-            let poll = setInterval(() => {
-                let f = document.querySelector('form');
-                if (f) {
-                    clearInterval(poll);
-                    f.submit();
-                }
-            }, 1000);
-            return;
-        }
-        setInterval(() => window.location.reload(), 3000);
+        let waited = 0;
+        const isCF = () => document.title.includes('Just a moment');
+
+        const poll = setInterval(() => {
+            const form = document.querySelector('form');
+            if (form) {
+                clearInterval(poll);
+                form.submit();
+                return;
+            }
+            waited += 500;
+            // CF in progress — it will redirect on its own, keep waiting
+            if (isCF()) return;
+            // Real kwik page but no form after 15s — reload
+            if (waited >= 15000) {
+                clearInterval(poll);
+                setTimeout(() => window.location.reload(), 3000);
+            }
+        }, 500);
     }
 })();
