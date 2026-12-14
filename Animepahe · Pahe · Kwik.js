@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Animepahe · Pahe · Kwik
 // @namespace    https://PHCorner.net/
-// @version      0.1.8
+// @version      0.1.9
 // @downloadURL  https://raw.githubusercontent.com/Ysilven/animepahe-auto-download-script/main/Animepahe%20%C2%B7%20Pahe%20%C2%B7%20Kwik.js
 // @updateURL    https://raw.githubusercontent.com/Ysilven/animepahe-auto-download-script/main/Animepahe%20%C2%B7%20Pahe%20%C2%B7%20Kwik.js
 // @description  animepahe auto script. use mouse scroll click to open multiple anime links.
@@ -42,6 +42,12 @@
             return;
         }
         fn();
+    }
+
+    function is_play_page() {
+        const host = window.location.hostname;
+        const path = window.location.pathname;
+        return /(^|\.)animepahe\./i.test(host) && /^\/play\/[^/]+\/[^/]+/.test(path);
     }
 
     run_after_cf(() => {
@@ -92,7 +98,7 @@
     }
 
     function script(){
-        console.log('Animepahe · Pahe · Kwik', 'v0.1.1');
+        console.log('Animepahe · Pahe · Kwik', 'v0.2.0');
 
         let settings = load_settings();
         let index = settings['Resolution·Value'];
@@ -249,15 +255,29 @@
             open_menu();
         }
 
+        function refresh_menu() {
+            let old_menu = document.getElementById('settings_menu');
+            if (!old_menu) return;
+            let display = old_menu.style.display;
+            old_menu.remove();
+            create_menu();
+            document.getElementById('settings_menu').style.display = display;
+            toggle(media);
+        }
+
+        window.addEventListener('storage', (e) => {
+            if (e.key !== 'settings' || !e.newValue) return;
+            let before = JSON.parse(e.oldValue || '{}');
+            let after = JSON.parse(e.newValue);
+            refresh_menu();
+            if (before['Expand·Menu'] !== after['Expand·Menu']) {
+                document.getElementById('settings_menu').style.display = after['Expand·Menu'] ? 'block' : 'none';
+            }
+        });
+
         document.addEventListener('visibilitychange', () => {
             if (!document.hidden && !is_cloudflare()) {
-                document.getElementById('settings_menu').remove();
-                create_menu();
-                if (load_settings()['Expand·Menu']) {
-                    open_menu();
-                }
-                toggle(media);
-                media.addListener(toggle);
+                refresh_menu();
             }
         });
 
@@ -398,11 +418,11 @@
             });
 
             test_entry.addEventListener('click', () => {
-                if (/animepahe\.(ru|org|com)\/play\/.+\/.+/.test(url_link)) {
+                if (is_play_page()) {
                     script();
                     setTimeout(() => document.getElementById('downloadMenu').click(), 0);
                 } else {
-                    console.log('test entry: only available at animepahe.(ru|org|com)/play/xxx');
+                    console.log('test entry: only available at animepahe.*/play/xxx/xxx');
                 }
             });
 
