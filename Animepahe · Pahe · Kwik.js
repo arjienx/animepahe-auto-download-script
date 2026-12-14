@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Animepahe · Pahe · Kwik
 // @namespace    https://PHCorner.net/
-// @version      0.1.7
+// @version      0.1.8
 // @downloadURL  https://raw.githubusercontent.com/Ysilven/animepahe-auto-download-script/main/Animepahe%20%C2%B7%20Pahe%20%C2%B7%20Kwik.js
 // @updateURL    https://raw.githubusercontent.com/Ysilven/animepahe-auto-download-script/main/Animepahe%20%C2%B7%20Pahe%20%C2%B7%20Kwik.js
 // @description  animepahe auto script. use mouse scroll click to open multiple anime links.
@@ -20,41 +20,67 @@
     let enable_script = settings['Enable·Script'] ? true : false;
     let url_link = window.location.href;
 
-    switch (true) {
-        case url_link.includes('animepahe') && /^https?:\/\/[^/]+\/?$/.test(url_link):
-        case url_link.includes('animepahe') && /^https?:\/\/[^/]+\/\?page=\d+$/.test(url_link):
-            menu(1);
-            break;
-
-        case url_link.includes('animepahe') && /\/play\/.+\/.+/.test(url_link):
-            menu(1);
-            if (enable_script) {
-                script();
-            } else {
-                console.log('script disabled');
-            }
-            break;
-
-        case url_link.includes('animepahe') && /\/anime\/.+/.test(url_link):
-            menu(2);
-            break;
-
-        case url_link.includes('pahe'):
-            pahe_win();
-            break;
-
-        case url_link.includes('kwik') && /\/f\/.+/.test(url_link):
-            kwik();
-            break;
-
-        case url_link.includes('kwik') && /\/d\/.+/.test(url_link): {
-            window.location = url_link.replace('/d/', '/f/');
-            break;
-        }
-
-        default:
-            console.log('no matches found for url_link');
+    function is_cloudflare() {
+        const title = (document.title || '').toLowerCase();
+        const bodyText = (document.body ? document.body.innerText : '').toLowerCase();
+        const hasChallengeEl = Boolean(
+            document.querySelector('#challenge-running, #challenge-form, #cf-wrapper, .cf-browser-verification, [data-translate="checking_your_browser"]')
+        );
+        const hasChallengeText = [
+            'just a moment',
+            'checking your browser',
+            'verify you are human',
+            'ddos protection by cloudflare',
+            'ray id'
+        ].some(phrase => title.includes(phrase) || bodyText.includes(phrase));
+        return hasChallengeEl || hasChallengeText || Boolean(window._cf_chl_opt);
     }
+
+    function run_after_cf(fn, delay = 1000) {
+        if (is_cloudflare()) {
+            setTimeout(() => run_after_cf(fn, delay), delay);
+            return;
+        }
+        fn();
+    }
+
+    run_after_cf(() => {
+        switch (true) {
+            case url_link.includes('animepahe') && /^https?:\/\/[^/]+\/?$/.test(url_link):
+            case url_link.includes('animepahe') && /^https?:\/\/[^/]+\/\?page=\d+$/.test(url_link):
+                menu(1);
+                break;
+
+            case url_link.includes('animepahe') && /\/play\/.+\/.+/.test(url_link):
+                menu(1);
+                if (enable_script) {
+                    script();
+                } else {
+                    console.log('script disabled');
+                }
+                break;
+
+            case url_link.includes('animepahe') && /\/anime\/.+/.test(url_link):
+                menu(2);
+                break;
+
+            case url_link.includes('pahe'):
+                pahe_win();
+                break;
+
+            case url_link.includes('kwik') && /\/f\/.+/.test(url_link):
+                kwik();
+                break;
+
+            case url_link.includes('kwik') && /\/d\/.+/.test(url_link): {
+                window.location = url_link.replace('/d/', '/f/');
+                break;
+            }
+
+            default:
+                console.log('no matches found for url_link');
+        }
+    });
 
     function clear_selection() {
         let a = document.getElementById('pickDownload');
@@ -114,7 +140,9 @@
                     console.log(`resolution·checker: ${resolutions[index]} · not found.`);
                     console.log('5 seconds reload.');
                     clear_selection();
-                    setTimeout(() => window.location.reload(), 5000);
+                    setTimeout(() => {
+                        if (!is_cloudflare()) window.location.reload();
+                    }, 5000);
                 }
             }
         }else{
@@ -222,7 +250,7 @@
         }
 
         document.addEventListener('visibilitychange', () => {
-            if (!document.hidden) {
+            if (!document.hidden && !is_cloudflare()) {
                 document.getElementById('settings_menu').remove();
                 create_menu();
                 if (load_settings()['Expand·Menu']) {
@@ -482,12 +510,18 @@
     }
 
     function pahe_win() {
-        const content = document.querySelector('script').textContent;
+        if (is_cloudflare()) {
+            setTimeout(pahe_win, 1000);
+            return;
+        }
+        const content = document.querySelector('script') ? document.querySelector('script').textContent : '';
         const link = content.match(/https?:\/\/[^'"]+/);
         if (link) {
             window.location = link[0];
         } else {
-            setInterval(() => window.location.reload(), 3000);
+            setTimeout(() => {
+                if (!is_cloudflare()) window.location.reload();
+            }, 3000);
         }
     }
 
@@ -514,6 +548,10 @@
     var retryCount = 0;
     const maxRetries = 3;
     async function pahe_win_x(link) {
+        if (is_cloudflare()) {
+            setTimeout(() => pahe_win_x(link), 1000);
+            return;
+        }
         if (isProcessing) return;
         isProcessing = true;
         try {
@@ -538,18 +576,26 @@
                 }
             }
         } catch (error) {
-            setInterval(() => window.location.reload(), 3000)
+            setTimeout(() => {
+                if (!is_cloudflare()) window.location.reload();
+            }, 3000);
         } finally {
             isProcessing = false;
         }
     }
 
     function kwik() {
+        if (is_cloudflare()) {
+            setTimeout(kwik, 1000);
+            return;
+        }
         const form = document.querySelector('form');
         if (form) {
             form.submit();
         } else {
-            setInterval(() => window.location.reload(), 3000);
+            setTimeout(() => {
+                if (!is_cloudflare()) window.location.reload();
+            }, 3000);
         }
     }
 })();
